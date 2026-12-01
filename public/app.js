@@ -20,6 +20,15 @@ const SHOP = [
   { id: 'unicorn', e: '🦄', n: 'Unicorn climber', cost: 300, kind: 'ava' },
   { id: 'dragon', e: '🐉', n: 'Dragon climber', cost: 450, kind: 'ava' },
 ];
+const SKINS = [
+  { id: 'sky', n: 'Blue Sky', d: 'The classic. Goes dark at night' },
+  { id: 'bubblegum', n: 'Bubblegum', d: 'Soft pink and lilac' },
+  { id: 'ocean', n: 'Ocean Breeze', d: 'Cool aqua and coral' },
+  { id: 'jungle', n: 'Jungle Leaf', d: 'Fresh greens and mango' },
+  { id: 'sunset', n: 'Sunset Glow', d: 'Warm peach and plum' },
+  { id: 'lemon', n: 'Lemon Pop', d: 'Sunny yellow and blue' },
+  { id: 'starry', n: 'Starry Night', d: 'Deep blue with gold stars' },
+];
 const RANKS = [[0, 'Pebble Picker'], [150, 'Trail Scout'], [400, 'Path Finder'], [800, 'Rock Hopper'], [1400, 'Ridge Runner'], [2200, 'Cliff Climber'], [3200, 'Peak Seeker'], [4500, 'Summit Master']];
 const PIP_RIGHT = ['Brilliant thinking!', 'You cracked it!', 'Wow, super smart!', 'Nailed it!', 'Big-brain move!', 'Yes! Up we climb!'];
 const PIP_WRONG = ['Ooh, close! Try again.', 'Not quite. Think about the clues!', 'Hmm, have another go.', "That's a good guess. Try once more!"];
@@ -30,6 +39,8 @@ const DEF = () => ({ v: 2, name: '', avatar: '', xp: 0, coins: 25, earned: 0, so
 function merge(raw) { const d = DEF(); if (!raw || raw.v !== 2) return d; return { ...d, ...raw, stats: { ...d.stats, ...(raw.stats || {}) }, streak: { ...d.streak, ...(raw.streak || {}) }, daily: { ...d.daily, ...(raw.daily || {}) } }; }
 function loadLocal() { try { return merge(JSON.parse(localStorage.getItem(KEY))); } catch { return DEF(); } }
 let S = loadLocal();
+function applySkin() { const id = SKINS.some(k => k.id === S.theme) ? S.theme : 'sky'; document.documentElement.dataset.skin = id; }
+applySkin();
 let cloudRef = null, cloudBusy = false, cloudDirty = false, saveT = 0;
 function save() {
   S.updated = Date.now();
@@ -56,7 +67,7 @@ async function initCloud() {
     cloudRef = ref;
     if (snap && snap.exists) {
       const remote = merge(snap.data());
-      if ((remote.updated || 0) > (S.updated || 0)) { S = remote; try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} route(); }
+      if ((remote.updated || 0) > (S.updated || 0)) { S = remote; applySkin(); try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} route(); }
       else if ((S.updated || 0) > (remote.updated || 0)) cloudSave();
     } else if (S.updated) cloudSave();
   } catch {}
@@ -197,6 +208,7 @@ const BADGES = [
   { id: 'streak7', e: '🏆', n: 'Week Warrior', d: 'Play 7 days in a row', t: () => S.streak.best >= 7 },
   { id: 'shop', e: '🛍️', n: 'Gear Up', d: 'Buy something in the shop', t: () => S.stats.spent > 0 },
   { id: 'rich', e: '💰', n: 'Treasure Hoard', d: 'Earn 500 coins in total', t: () => S.earned >= 500 },
+  { id: 'style', e: '🎨', n: 'Fresh Look', d: 'Try a new colour theme', t: () => !!S.theme && S.theme !== 'sky' },
   { id: 'listen', e: '🔊', n: 'Good Listener', d: 'Use read-aloud', t: () => S.stats.reads >= 1 },
   { id: 'ai', e: '✨', n: 'Fresh Explorer', d: 'Solve a brand-new bonus puzzle', t: () => S.stats.ai >= 1 },
 ];
@@ -215,6 +227,7 @@ function renderHud() {
     <a class="me" href="#" aria-label="Home">${ava()}<span class="me-txt"><span class="me-name"></span><span class="xpbar" title="${r.name}"><i style="width:${r.pct}%"></i></span></span></a>
     ${S.streak.count ? `<span class="pill fire" title="Day streak">🔥 ${S.streak.count}</span>` : ''}
     <span class="pill coins" title="Coins">🪙 ${S.coins}</span>
+    <a class="iconbtn" href="#themes" aria-label="Change colours">🎨</a>
     <button class="iconbtn" id="sndbtn" aria-label="${S.sound ? 'Turn sound off' : 'Turn sound on'}">${S.sound ? '🔔' : '🔕'}</button></div>`;
   $('.me-name', hud).textContent = S.name;
   $('#sndbtn').onclick = () => { S.sound = !S.sound; save(); renderHud(); SFX.tap(); };
@@ -239,15 +252,16 @@ function scene() {
   }).join('');
   const [cx, cy0] = NODES[cur - 1], cy = Math.max(cy0, 76);
   return `<svg class="scene" viewBox="0 0 760 390" role="img" aria-label="The mountain with five camps. You are at ${esc(camp(cur).name)}.">
-    <defs><linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3f8a72"/><stop offset="1" stop-color="#23574a"/></linearGradient>
-    <linearGradient id="bk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8fb0c8"/><stop offset="1" stop-color="#6d8fa8"/></linearGradient></defs>
+    <defs><linearGradient id="mt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--mt1)"/><stop offset="1" style="stop-color:var(--mt2)"/></linearGradient>
+    <linearGradient id="bk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--bk1)"/><stop offset="1" style="stop-color:var(--bk2)"/></linearGradient></defs>
+    ${S.theme === 'starry' ? [[40, 30], [180, 24], [330, 50], [460, 22], [520, 90], [690, 40], [740, 80], [250, 120], [420, 120]].map(([x, y], k) => `<circle cx="${x}" cy="${y}" r="${k % 3 ? 1.6 : 2.4}" fill="#fff6c8"/>`).join('') : ''}
     <circle cx="96" cy="70" r="38" fill="var(--sun)" opacity=".95"/><circle cx="96" cy="70" r="54" fill="var(--sun)" opacity=".18"/>
     <g fill="#fff" opacity=".9"><ellipse cx="250" cy="70" rx="46" ry="15"/><ellipse cx="282" cy="60" rx="30" ry="16"/><ellipse cx="690" cy="120" rx="40" ry="12"/><ellipse cx="712" cy="111" rx="24" ry="12"/></g>
     <path d="M0 390V250l120-100 90 80 90-110 160 140 240-130 60 40v220Z" fill="url(#bk)" opacity=".75"/>
     <path d="M40 390 330 170l90 40 180-170 160 260v90Z" fill="url(#mt)"/>
-    <path d="M600 40l-52 52 22-8 18 14 18-16 18 14 13 4Z" fill="#fff"/><path d="M330 170l-25 18 15-2 13 8 12-10 15 3Z" fill="#fff"/>
+    <path d="M600 40l-52 52 22-8 18 14 18-16 18 14 13 4Z" style="fill:var(--snow)"/><path d="M330 170l-25 18 15-2 13 8 12-10 15 3Z" style="fill:var(--snow)"/>
     <path d="M600 40 760 300v90H560Z" fill="#000" opacity=".12"/>
-    <g fill="#1d4a3d">${[[60, 372], [92, 380], [180, 372], [212, 384], [700, 360], [730, 372]].map(([x, y]) => `<path d="M${x} ${y}l14-34 14 34Z"/>`).join('')}</g>
+    <g style="fill:var(--mt2);filter:brightness(.8)">${[[60, 372], [92, 380], [180, 372], [212, 384], [700, 360], [730, 372]].map(([x, y]) => `<path d="M${x} ${y}l14-34 14 34Z"/>`).join('')}</g>
     <polyline points="${pts}" fill="none" stroke="#fff3d6" stroke-width="6" stroke-linecap="round" stroke-dasharray="2 14"/>
     ${labels}
     <g class="climber" style="pointer-events:none"><circle cx="${cx - 48}" cy="${cy - 26}" r="24" fill="var(--card)" stroke="#ff6b4a" stroke-width="3"/><text x="${cx - 48}" y="${cy - 17}" text-anchor="middle" font-size="26">${avatarEmoji()}</text>${hatEmoji() ? `<text x="${cx - 48}" y="${cy - 44}" text-anchor="middle" font-size="20">${hatEmoji()}</text>` : ''}</g>
@@ -301,6 +315,7 @@ function viewHome() {
       <a class="tile" href="#daily">${dailyDone ? '<span class="tag done">Done ✓</span>' : '<span class="tag">New!</span>'}<span class="ic">📅</span><span><b>Daily Challenge</b><small>5 puzzles every day. Win a treasure chest!</small></span></a>
       <a class="tile" href="#speed"><span class="ic">⚡</span><span><b>Speed Climb</b><small>How many can you solve in 60 seconds? Best: ${S.speedBest}</small></span></a>
       <a class="tile" href="#badges"><span class="ic">🏅</span><span><b>Badges</b><small>${Object.keys(S.badges).length} of ${BADGES.length} collected</small></span></a>
+      <a class="tile" href="#themes"><span class="ic">🎨</span><span><b>Themes</b><small>Pick your favourite colours: ${esc((SKINS.find(k => k.id === (S.theme || 'sky')) || SKINS[0]).n)}</small></span></a>
       <a class="tile" href="#shop"><span class="ic">🛍️</span><span><b>Gear Shop</b><small>Spend coins on hats and new climbers</small></span></a>
       <a class="tile" href="#bonus" id="bonusTile" ${AI() ? '' : 'hidden'}><span class="ic">✨</span><span><b>Fresh Puzzles</b><small>Brand-new puzzles made just for you</small></span></a>
       <a class="tile" href="#grownups"><span class="ic">⚙️</span><span><b>Grown-ups</b><small>Sound, unlocking and progress</small></span></a>
@@ -683,6 +698,26 @@ function item(i, own, on) {
     : `<button class="btn gold small" data-buy="${i.id}" ${S.coins < i.cost ? 'aria-disabled="true"' : ''}>🪙 ${i.cost}</button>`}</div>`;
 }
 
+/* ---------------- themes ---------------- */
+function miniScene() {
+  return `<svg viewBox="0 0 200 92" aria-hidden="true"><circle cx="30" cy="24" r="11" style="fill:var(--sun)"/>
+    <path d="M0 92V58l34-26 26 22 28-30 46 40 50-30 16 12v46Z" style="fill:var(--bk2)" opacity=".8"/>
+    <path d="M12 92 88 36l24 12 46-36 42 64v16Z" style="fill:var(--mt1)"/><path d="M158 12l-14 14 6-2 5 4 5-4 5 3 3 1Z" style="fill:var(--snow)"/>
+    <path d="M158 12 200 76v16h-48Z" fill="#000" opacity=".12"/></svg>`;
+}
+function viewThemes() {
+  const cur = S.theme || 'sky';
+  app.innerHTML = `<div class="wrap"><a class="back" href="#">← Home</a>
+    <div class="section-title"><h1>Themes</h1></div>
+    <p class="muted" style="margin:-4px 0 16px">Tap a theme to change the colours of the whole mountain. Change it as often as you like!</p>
+    <div class="skins">${SKINS.map(k => `<button class="skin" data-skin="${k.id}" data-pick="${k.id}" aria-pressed="${k.id === cur}">${miniScene()}
+      <span class="sk-body"><span><b>${k.n}</b><small>${k.d}</small></span>${k.id === cur ? '<span class="on">✓ On</span>' : `<span class="dots3"><i style="background:var(--coral)"></i><i style="background:var(--gold)"></i><i style="background:var(--mt1)"></i></span>`}</span></button>`).join('')}</div>
+    ${pip('Pick the colours that make you happy. Your puzzles stay the same!')}</div>`;
+  $$('[data-pick]').forEach(b => b.onclick = () => {
+    S.theme = b.dataset.pick; applySkin(); save(); SFX.tap(); checkBadges(); renderHud(); viewThemes();
+  });
+}
+
 /* ---------------- grown-ups ---------------- */
 function viewGrownups() {
   app.innerHTML = `<div class="wrap"><a class="back" href="#">← Home</a>
@@ -707,7 +742,7 @@ function viewGrownups() {
   $('#reset').onclick = () => {
     $('#resetbox').innerHTML = `<p style="font-weight:800;margin-bottom:8px">Are you sure? This can't be undone.</p><button class="btn small" id="yes">Yes, erase it all</button> <button class="btn ghost small" id="no">Cancel</button>`;
     $('#no').onclick = viewGrownups;
-    $('#yes').onclick = () => { const keep = { name: '', avatar: '' }; S = { ...DEF(), ...keep, updated: Date.now() }; save(); location.hash = ''; route(); };
+    $('#yes').onclick = () => { const keep = { name: '', avatar: '' }; S = { ...DEF(), ...keep, updated: Date.now() }; applySkin(); save(); location.hash = ''; route(); };
   };
 }
 
@@ -799,6 +834,7 @@ function route() {
   else if (h === 'speed') viewSpeed();
   else if (h === 'badges') viewBadges();
   else if (h === 'shop') viewShop();
+  else if (h === 'themes') viewThemes();
   else if (h === 'grownups') viewGrownups();
   else if ((m = h.match(/^bonus(?:-(\d))?$/))) viewBonus(m && m[1] ? +m[1] : currentCamp());
   else viewHome();

@@ -14,7 +14,8 @@ solving puzzles, camp by camp, earning stars, coins, ranks and badges.
 - **Game layer**: stars (fewer hints = more stars), coins, XP ranks, combo
   bonuses, day streaks, 21 badges, treasure chests, a gear shop, a Daily
   Challenge, a 60-second Speed Climb, read-aloud, sound effects and Pip the
-  goat mascot.
+  goat mascot, plus 7 colour themes (Blue Sky, Bubblegum, Ocean Breeze,
+  Jungle Leaf, Sunset Glow, Lemon Pop, Starry Night).
 - **Fresh Puzzles**: Claude writes brand-new puzzles on demand through a
   Netlify function (needs an API key, see below).
 - **Grown-ups panel**: sound on/off, unlock every level, reset progress.
