@@ -1,5 +1,6 @@
 # Puzzle Peaks is plain HTML, CSS and JavaScript: there is nothing to build.
 [build]
+  command = "echo No build step needed"
   publish = "public"
   functions = "netlify/functions"
 
